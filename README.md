@@ -81,9 +81,11 @@ cp .env.example .env
 - `GOOGLE_TRANSLATE_API_KEY` - Your Google Translate API key
 - `SHARED_SECRET` - Secret key for authenticating translation requests
 
-**Optional variables (for caching):**
-- `GOOGLE_SPREADSHEET_ID` - Google Sheet ID for caching translations
-- `GOOGLE_SERVICE_ACCOUNT_KEY` - Service account credentials as JSON string
+**Required variables (for caching):**
+- `SANITY_PROJECT_ID` - Sanity project ID (6i3e0mnh)
+- `SANITY_DATASET` - Sanity dataset name (production)
+- `SANITY_API_TOKEN` - API token with write permissions
+- `SANITY_USE_CDN` - Use Sanity CDN for reads (false for immediate consistency)
 
 ### 3. Local Development
 
@@ -127,13 +129,19 @@ After deploying, configure the following environment variables in your Vercel pr
 
 ### Caching Strategy
 
-Translations are cached in a Google Spreadsheet with three priority levels:
+Translations are cached in Sanity CMS with two priority levels:
 
-1. **Sensitive terms** (highest priority) - Special terms with manual translations
-2. **Override translations** - Manually corrected translations
-3. **Cached Google translations** - Previously fetched translations
+1. **Sensitive terms** (priority 1) - Special terms with manual translations
+2. **Cached Google translations** (priority 2) - Previously fetched translations
 
-If no cache exists, the API fetches from Google Translate and saves to the spreadsheet.
+If no cache exists, the API fetches from Google Translate and saves to Sanity.
+
+**Benefits of Sanity CMS:**
+- Indexed queries for fast lookups (O(1) vs O(n) linear search)
+- Automatic backups and version history
+- Web UI for managing translations via Sanity Studio
+- Global CDN with edge caching
+- Better programmatic access via GROQ
 
 ### Authentication
 
@@ -143,14 +151,29 @@ The `/api/translate` endpoint requires a shared secret passed as the `secret` pa
 
 The `/api/detect-language` endpoint does not require authentication and can be called freely. It returns the detected language code, confidence level, and human-readable language name.
 
-## Migration from Original Babelfish
+## Migration from Google Spreadsheet to Sanity CMS
 
-This serverless version replaces the original Node.js HTTP/HTTPS server with Vercel functions. Key differences:
+This API was migrated from Google Spreadsheet caching to Sanity CMS for better performance and manageability:
 
-- **No Socket.io** - Real-time features removed (not suitable for serverless)
-- **On-demand caching** - Spreadsheet loaded per request with 5-minute cache
-- **Simplified authentication** - Uses shared secret only (no service account validation)
-- **Removed endpoints** - `/query`, `/submit-images`, `/images` not included
+- **Performance**: O(1) indexed queries vs O(n) linear search through 6,796 records
+- **Backup**: Automatic version history and backups
+- **Management**: Sanity Studio UI for searching and editing translations
+- **Scalability**: Handles growing cache without performance degradation
+
+### Data Migration
+
+To migrate existing spreadsheet data to Sanity:
+
+1. Add translation schema to Sanity Studio (see `SANITY_SCHEMA.md`)
+2. Generate API token with write permissions
+3. Run migration scripts:
+   ```bash
+   npm run migrate:export    # Export from spreadsheet
+   npm run migrate:transform # Transform and deduplicate
+   npm run migrate:import    # Import to Sanity
+   ```
+
+See `tmp/MIGRATION_README.md` for detailed instructions.
 
 ## Development
 

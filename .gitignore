@@ -7,3 +7,4 @@ service-key.json
 tmp/
 *.log
 .DS_Store
+fwc-2023-24a472eee25a-service-key.json service-key.json

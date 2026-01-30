@@ -2,7 +2,7 @@
 const { allowCors } = require('../lib/cors');
 const { validateSharedSecret } = require('../lib/auth');
 const { translateText } = require('../lib/google-translate');
-const { getCachedTranslation, saveTranslation } = require('../lib/spreadsheet');
+const { getCachedTranslation, saveTranslation } = require('../lib/sanity');
 const { getNormalizedQuery, isChinese } = require('../lib/normalize');
 
 /**
